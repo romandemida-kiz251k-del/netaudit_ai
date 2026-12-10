@@ -19,7 +19,7 @@
         body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
         
         /* Бічна панель */
-        .sidebar { width: 290px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+        .sidebar { width: 290px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
         .logo { font-size: 1.25rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
         .subtitle { font-size: 0.8rem; color: #8b949e; margin-top: -8px; }
         .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8b949e; margin-top: 8px; }
@@ -35,40 +35,20 @@
         input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--accent); }
 
         /* Основна область чату */
-        .main { flex: 1; display: flex; flex-direction: column; }
+        .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .chat-box { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-        .msg { max-width: 85%; padding: 14px 18px; border-radius: 10px; line-height: 1.5; font-size: 0.95rem; }
-        .msg.user { align-self: flex-end; background: #1f6feb; color: #fff; white-space: pre-wrap; font-family: monospace; font-size: 0.88rem; }
+        .msg { max-width: 85%; padding: 14px 18px; border-radius: 10px; line-height: 1.5; font-size: 0.95rem; word-wrap: break-word; }
+        .msg.user { align-self: flex-end; background: #1f6feb; color: #fff; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 0.88rem; }
         .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
         .msg.ai pre { background: #0d1117; padding: 12px; border-radius: 6px; overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); }
         .msg.ai code { font-family: "Fira Code", Consolas, monospace; font-size: 0.86rem; color: #79c0ff; }
         .msg.ai ul, .msg.ai ol { margin-left: 20px; margin-top: 6px; margin-bottom: 6px; }
 
-        /* Поле вводу */
-        .input-area { padding: 16px 24px; background: var(--panel); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-end; }
-        textarea { 
-    flex: 1; 
-    min-width: 0; 
-    width: 100%;
-    background: var(--bg); 
-    border: 1px solid var(--border); 
-    border-radius: 8px; 
-    color: var(--text); 
-    padding: 12px; 
-    font-family: Consolas, monospace; 
-    font-size: 0.9rem; 
-    resize: none; 
-    height: 64px; 
-    outline: none; 
-}
+        /* Виправлене поле вводу та кнопка */
+        .input-area { padding: 16px 24px; background: var(--panel); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: stretch; }
+        textarea { flex: 1; min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 12px; font-family: Consolas, monospace; font-size: 0.9rem; resize: none; height: 68px; outline: none; }
         textarea:focus { border-color: var(--accent); }
-        .send-btn { 
-    height: 64px; 
-    padding: 0 24px; 
-    border-radius: 8px; 
-    width: auto; 
-    flex-shrink: 0; 
-}
+        .send-btn { width: auto; flex-shrink: 0; height: 68px; padding: 0 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
         .loading { font-style: italic; color: #8b949e; font-size: 0.85rem; }
 
         @media (max-width: 768px) {
