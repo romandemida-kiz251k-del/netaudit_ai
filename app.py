@@ -93,6 +93,20 @@ Dec 10 02:14:05 srv-core sshd[19405]: Failed password for invalid user admin fro
 Dec 10 02:14:09 srv-core sshd[19412]: Accepted password for deploy from 185.220.101.45 port 54301 ssh2
 Dec 10 02:14:15 srv-core sudo: deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash"""
     },
+        "edgerouter": {
+        "title": "🌐 Ubiquiti EdgeRouter 4 (EdgeOS)",
+        "content": """# Ubiquiti EdgeRouter 4 (EdgeOS v2.0.9)
+set interfaces ethernet eth0 address dhcp
+set interfaces ethernet eth0 description WAN_Internet
+set interfaces ethernet eth1 address 192.168.10.1/24
+set interfaces ethernet eth1 description LAN_Office
+set service telnet port 23
+set service ssh port 22
+set service gui http-port 80
+set service gui https-port 443
+set system offload ipv4 forwarding disable
+set system offload ipv4 vlan disable"""
+    },
     "routing": {
         "title": "🔀 Асиметричний роутинг + PBR",
         "content": """# Topology: LAN (10.10.20.0/24) -> Core Switch -> Edge Router (10.10.10.1) & VPN Gateway (10.10.10.2)
