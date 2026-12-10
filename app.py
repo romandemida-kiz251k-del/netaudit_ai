@@ -10,7 +10,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "netaudit_super_secret_key_2026")
 client = OpenAI(
     api_key=os.environ.get("GROQ_API_KEY", "gsk_ТВІЙ_КЛЮЧ_GROQ"),
     base_url="https://api.groq.com/openai/v1",
-    timeout=15.0
+    timeout=25.0
 )
 MODEL_NAME = "openai/gpt-oss-120b"
 
