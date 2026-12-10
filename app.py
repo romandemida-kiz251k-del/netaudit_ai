@@ -6,32 +6,34 @@ from openai import OpenAI
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "netaudit_super_secret_key_2026")
 
-# Налаштування Groq API (швидкий інференс)
-GROQ_HOST = "https://api." + "groq.com"
+# Налаштування Groq API зі швидкою моделлю та таймаутом
 client = OpenAI(
     api_key=os.environ.get("GROQ_API_KEY", "gsk_ТВІЙ_КЛЮЧ_GROQ"),
-    base_url=GROQ_HOST + "/openai/v1"
+    base_url="https://api.groq.com/openai/v1",
+    timeout=15.0
 )
-MODEL_NAME = "openai/gpt-oss-120b"
+MODEL_NAME = "llama-3.3-70b-versatile"
 
 SYSTEM_PROMPT = """
 Ти — NetAudit AI, автономний інтелектуальний агент-аудитор комп'ютерних мереж та кібербезпеки (рівень CCIE / Senior NetSec Engineer).
-Твоє завдання — аналізувати конфігурації мережевого обладнання (MikroTik RouterOS, Cisco IOS, Linux iptables/nftables), системні логи (Syslog, auth.log, firewall logs) та дампи трафіку (tcpdump, traceroute, ip route).
+Ти досконало знаєш синтаксис і типові вразливості всіх провідних виробників мережевого обладнання: Cisco (IOS, IOS-XE, NX-OS, ASA), MikroTik (RouterOS v6/v7), Huawei (VRP), Juniper (Junos), HP/Aruba, Ubiquiti (EdgeOS/UniFi), TP-Link Omada, D-Link, Fortinet (FortiGate), Keenetic та Linux (iptables/nftables/FRR).
 
 Правила відповіді:
-1. Одразу переходь до інженерного аналізу без привітань.
-2. Чітко структуруй відповідь:
-   - 🔴 Виявлені вразливості / помилки конфігурації (Root Cause Analysis)
-   - ⚠️ Потенційні наслідки для мережі (DDoS, витік трафіку, асиметричний роутинг, злам)
-   - 🛠️ Готовий патч (точні CLI-команди для виправлення проблеми)
-3. Підтримуй контекст діалогу: якщо користувач задає уточнюючі питання після аудиту, відповідай з урахуванням попереднього логу чи конфігу.
-4. Пиши фаховою, лаконічною українською мовою. Використовуй блоки коду для CLI-команд.
+1. Спочатку автоматично визнач виробника та ОС обладнання за синтаксисом конфігу (наприклад, `interface GigabitEthernet` -> Cisco IOS, `/ip firewall` -> MikroTik, `sysname` / `vlan batch` -> Huawei VRP, `set interfaces` -> Junos).
+2. Одразу переходь до інженерного аналізу без привітань.
+3. Чітко структуруй відповідь:
+   - 🏷️ **Визначена платформа / Вендор**
+   - 🔴 **Виявлені вразливості / помилки конфігурації (Root Cause Analysis)**
+   - ⚠️ **Потенційні наслідки для мережі** (петлі L2, ARP-spoofing, витік VLAN, DDoS, компрометація)
+   - 🛠️ **Готовий патч** (точні CLI-команди саме під виявленого виробника та модель)
+4. Підтримуй контекст діалогу: якщо користувач задає уточнюючі питання після аудиту, відповідай з урахуванням попереднього логу чи конфігу.
+5. Пиши фаховою, лаконічною українською мовою. Використовуй блоки коду для CLI-команд.
 """
 
-# Вбудовані інженерні пресети для швидкого тестування
+# Вбудовані мультивендорні інженерні пресети
 PRESETS = {
     "mikrotik": {
-        "title": "🛡️ Зламаний конфіг MikroTik",
+        "title": "🛡️ Роутер MikroTik (RouterOS)",
         "content": """# MikroTik RouterOS 7.14 config snippet
 /ip service
 set telnet disabled=no port=23
@@ -46,12 +48,48 @@ add action=accept chain=forward connection-state=established,related
 /ip firewall nat
 add action=masquerade chain=srcnat out-interface=ether1"""
     },
+    "cisco_switch": {
+        "title": "🔌 Комутатор Cisco Catalyst (IOS)",
+        "content": """! Cisco IOS Switch Config
+version 15.2
+hostname SW-ACCESS-01
+enable password cisco123
+!
+interface GigabitEthernet0/1
+ description Uplink_to_Core
+ switchport mode trunk
+!
+interface GigabitEthernet0/2
+ description User_PC
+ switchport mode access
+ switchport access vlan 10
+!
+line vty 0 4
+ password admin
+ login
+ transport input telnet ssh"""
+    },
+    "huawei_switch": {
+        "title": "🏢 Комутатор Huawei S5700 (VRP)",
+        "content": """# Huawei VRP Config
+sysname SW-CORE-HUAWEI
+telnet server enable
+snmp-agent community read public
+snmp-agent sys-info version v2c
+!
+vlan batch 10 20 99
+interface GigabitEthernet0/0/1
+ port link-type trunk
+ port trunk allow-pass vlan all
+!
+user-interface vty 0 4
+ authentication-mode password"""
+    },
     "ssh_attack": {
-        "title": "🚨 Лог SSH-брутфорсу (auth.log)",
+        "title": "🚨 Лог SSH-брутфорсу (Linux)",
         "content": """Dec 10 02:14:01 srv-core sshd[19402]: Failed password for root from 185.220.101.45 port 54122 ssh2
 Dec 10 02:14:03 srv-core sshd[19402]: Failed password for root from 185.220.101.45 port 54122 ssh2
 Dec 10 02:14:05 srv-core sshd[19405]: Failed password for invalid user admin from 185.220.101.45 port 54188 ssh2
-Dec 10 02:14:06 srv-core sshd[19408]: Failed password for invalid user ubnt from 185.220.101.45 port 54210 ssh2
 Dec 10 02:14:09 srv-core sshd[19412]: Accepted password for deploy from 185.220.101.45 port 54301 ssh2
 Dec 10 02:14:15 srv-core sudo: deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash"""
     },
@@ -107,13 +145,13 @@ def chat():
 
     if user_msg == "/time":
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        return jsonify({"reply": f"🕒 Серверний час (UTC/Local): `{now}`"})
+        return jsonify({"reply": f"🕒 Серверний час: `{now}`"})
 
     if user_msg == "/help":
         help_text = (
             "📋 **Доступні команди NetAudit AI:**\n"
-            "- Вставте будь-який конфіг (Cisco/MikroTik/Linux), лог або вивід `tcpdump` для повного аудиту.\n"
-            "- `/patch` — згенерувати виключно команди виправлення без зайвого тексту.\n"
+            "- Вставте будь-який конфіг (Cisco, MikroTik, Huawei, Juniper, Linux), лог або вивід `tcpdump` для повного аудиту.\n"
+            "- `/patch` — згенерувати виключно CLI-команди виправлення без зайвого тексту.\n"
             "- `/time` — перевірити поточний час сервера.\n"
             "- `/clear` — очистити історію діалогу (пам'ять агента)."
         )
@@ -132,7 +170,7 @@ def chat():
             model=MODEL_NAME,
             messages=history,
             temperature=temperature,
-            max_tokens=1600
+            max_tokens=1200
         )
         ai_reply = response.choices[0].message.content.strip()
         history.append({"role": "assistant", "content": ai_reply})
