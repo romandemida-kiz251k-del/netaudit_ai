@@ -184,7 +184,7 @@ def chat():
             model=MODEL_NAME,
             messages=history,
             temperature=temperature,
-            max_tokens=1200
+            max_tokens=4096
         )
         ai_reply = response.choices[0].message.content.strip()
         history.append({"role": "assistant", "content": ai_reply})
