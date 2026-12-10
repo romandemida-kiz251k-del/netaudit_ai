@@ -12,7 +12,7 @@ client = OpenAI(
     base_url="https://api.groq.com/openai/v1",
     timeout=15.0
 )
-MODEL_NAME = "llama-3.3-70b-versatile"
+MODEL_NAME = "openai/gpt-oss-120b"
 
 SYSTEM_PROMPT = """
 Ти — NetAudit AI, автономний інтелектуальний агент-аудитор комп'ютерних мереж та кібербезпеки (рівень CCIE / Senior NetSec Engineer).
