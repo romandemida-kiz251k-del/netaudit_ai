@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetAudit AI — Інспектор мережевих конфігів та логів</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --accent: #2f81f7;
+            --accent-hover: #1f6feb;
+            --danger: #da3633;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Бічна панель */
+        .sidebar { width: 290px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+        .logo { font-size: 1.25rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .subtitle { font-size: 0.8rem; color: #8b949e; margin-top: -8px; }
+        .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8b949e; margin-top: 8px; }
+        
+        .btn { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: #21262d; color: var(--text); cursor: pointer; text-align: left; font-size: 0.88rem; transition: 0.2s; }
+        .btn:hover { background: #30363d; border-color: #8b949e; }
+        .btn-primary { background: var(--accent); color: #fff; border: none; text-align: center; font-weight: 600; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-danger { border-color: rgba(218, 54, 51, 0.4); color: #ff7b72; text-align: center; }
+        .btn-danger:hover { background: rgba(218, 54, 51, 0.15); }
+
+        .slider-box { background: #0d1117; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; }
+        input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--accent); }
+
+        /* Основна область чату */
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .chat-box { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .msg { max-width: 85%; padding: 14px 18px; border-radius: 10px; line-height: 1.5; font-size: 0.95rem; }
+        .msg.user { align-self: flex-end; background: #1f6feb; color: #fff; white-space: pre-wrap; font-family: monospace; font-size: 0.88rem; }
+        .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+        .msg.ai pre { background: #0d1117; padding: 12px; border-radius: 6px; overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); }
+        .msg.ai code { font-family: "Fira Code", Consolas, monospace; font-size: 0.86rem; color: #79c0ff; }
+        .msg.ai ul, .msg.ai ol { margin-left: 20px; margin-top: 6px; margin-bottom: 6px; }
+
+        /* Поле вводу */
+        .input-area { padding: 16px 24px; background: var(--panel); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-end; }
+        textarea { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 12px; font-family: Consolas, monospace; font-size: 0.9rem; resize: none; height: 64px; outline: none; }
+        textarea:focus { border-color: var(--accent); }
+        .send-btn { height: 64px; padding: 0 24px; border-radius: 8px; }
+        .loading { font-style: italic; color: #8b949e; font-size: 0.85rem; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; max-height: 35vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="logo">🛡️ NetAudit AI</div>
+    <div class="subtitle">AI-інспектор конфігів, логів та інцидентів</div>
+
+    <div class="section-title">Тестові інциденти (Пресети)</div>
+    {% for key, item in presets.items() %}
+        <button class="btn" onclick="loadPreset('{{ key }}')">{{ item.title }}</button>
+    {% endfor %}
+
+    <div class="section-title">Команди агента</div>
+    <button class="btn" onclick="sendQuick('/patch')">🛠️ /patch (Тільки CLI-фікс)</button>
+    <button class="btn" onclick="sendQuick('/help')">📋 /help (Довідка)</button>
+    <button class="btn btn-danger" onclick="sendQuick('/clear')">🧹 /clear (Очистити пам'ять)</button>
+
+    <div class="section-title">Параметри LLM</div>
+    <div class="slider-box">
+        <div>Temperature: <strong id="tempVal">0.3</strong></div>
+        <input type="range" id="tempSlider" min="0" max="1" step="0.1" value="0.3" oninput="document.getElementById('tempVal').innerText = this.value">
+    </div>
+</div>
+
+<div class="main">
+    <div class="chat-box" id="chatBox">
+        <div class="msg ai">
+            <strong>Система NetAudit AI готова до роботи.</strong><br>
+            Вставте фрагмент конфігурації (MikroTik, Cisco, iptables), системний лог атаки або вивід <code>tcpdump</code> — або оберіть готовий тестовий сценарій на панелі зліва.
+        </div>
+    </div>
+
+    <div class="input-area">
+        <textarea id="userInput" placeholder="Вставте конфіг, лог мережі або введіть команду (/help, /patch)..."></textarea>
+        <button class="btn btn-primary send-btn" onclick="sendMessage()">Аналізувати</button>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+
+    userInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    async function loadPreset(id) {
+        const res = await fetch(`/api/preset/${id}`);
+        const data = await res.json();
+        if (data.content) {
+            userInput.value = data.content;
+            userInput.focus();
+        }
+    }
+
+    function sendQuick(cmd) {
+        userInput.value = cmd;
+        sendMessage();
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        const temp = document.getElementById('tempSlider').value;
+        appendMessage(text, 'user');
+        userInput.value = '';
+
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'loading';
+        loadingDiv.innerText = '⏳ Агент виконує аналіз пакетів та конфігурації...';
+        chatBox.appendChild(loadingDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, temperature: temp })
+            });
+            const data = await response.json();
+            loadingDiv.remove();
+
+            if (data.cleared) {
+                chatBox.innerHTML = '';
+            }
+            appendMessage(data.reply, 'ai');
+        } catch (err) {
+            loadingDiv.remove();
+            appendMessage('❌ Помилка з\'єднання з сервером Flask.', 'ai');
+        }
+    }
+
+    function appendMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = `msg ${sender}`;
+        if (sender === 'ai') {
+            div.innerHTML = marked.parse(text);
+        } else {
+            div.textContent = text;
+        }
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
